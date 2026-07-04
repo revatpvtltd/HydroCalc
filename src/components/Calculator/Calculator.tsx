@@ -1,9 +1,11 @@
 import { motion } from 'framer-motion'
 import SliderInput from './SliderInput'
 import ResultsPanel from './ResultsPanel'
+import EquipmentSelectors from './EquipmentSelectors'
 import { useScrollAnimation } from '../../hooks/useScrollAnimation'
 import { useCalculation } from '../../hooks/useCalculation'
 import { RHO, G, type CalcParams } from '../../utils/constants'
+import { TURBINES, GENERATORS, isHeadInRange } from '../../utils/turbines'
 
 interface CalculatorProps {
   params: CalcParams
@@ -13,6 +15,9 @@ interface CalculatorProps {
 export default function Calculator({ params, onChange }: CalculatorProps) {
   const result = useCalculation(params)
   const { ref, isVisible } = useScrollAnimation()
+  const turbine = TURBINES[params.turbineType]
+  const generator = GENERATORS[params.generatorType]
+  const headOk = isHeadInRange(params.H, params.turbineType)
 
   const update = (key: keyof CalcParams, value: number) => {
     onChange({ ...params, [key]: value })
@@ -32,37 +37,45 @@ export default function Calculator({ params, onChange }: CalculatorProps) {
             Interactive Calculator
           </h2>
           <p className="text-text-secondary">
-            Adjust parameters and watch power output update in real time
+            Select turbine and generator type, then adjust head and flow for live results
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16">
           <div>
-            <h3 className="text-lg font-semibold text-text-primary mb-6">
-              Enter your project parameters
+            <h3 className="text-lg font-semibold text-text-primary mb-4">
+              Equipment &amp; project parameters
             </h3>
+
+            <EquipmentSelectors params={params} onChange={onChange} />
 
             <SliderInput
               label="Height"
               symbol="H"
               value={params.H}
-              min={5}
-              max={500}
+              min={turbine.headMin}
+              max={turbine.headMax}
               step={1}
               unit="m"
               color="gravitational"
-              hint="Higher elevation = more gravitational potential energy"
+              hint={`${turbine.headClassLabel} — valid range for ${turbine.name}`}
               badges={['Gravitational', 'Civil Eng.']}
               onChange={(v) => update('H', v)}
             />
+
+            {!headOk && (
+              <p className="text-xs text-mechanical -mt-4 mb-4 px-3 py-2 rounded-lg bg-mechanical-light">
+                Head {params.H} m is outside the {turbine.headMin}–{turbine.headMax} m range for {turbine.name}.
+              </p>
+            )}
 
             <SliderInput
               label="Flow Rate"
               symbol="Q"
               value={params.Q}
-              min={0.5}
+              min={0.1}
               max={500}
-              step={0.5}
+              step={0.1}
               unit="m³/s"
               color="gravitational"
               hint="Controlled by the intake gate and penstock diameter"
@@ -74,12 +87,12 @@ export default function Calculator({ params, onChange }: CalculatorProps) {
               label="Turbine Efficiency"
               symbol="η_t"
               value={params.etaTurbine * 100}
-              min={50}
-              max={95}
+              min={turbine.etaMin * 100}
+              max={turbine.etaMax * 100}
               step={1}
               unit="%"
               color="mechanical"
-              hint="Pelton and Kaplan turbines can reach 85–95%"
+              hint={`Typical for ${turbine.name}: ${(turbine.etaMin * 100).toFixed(0)}–${(turbine.etaMax * 100).toFixed(0)}%`}
               badges={['Mechanical Eng.']}
               displayValue={`${(params.etaTurbine * 100).toFixed(0)}`}
               onChange={(v) => update('etaTurbine', v / 100)}
@@ -89,12 +102,12 @@ export default function Calculator({ params, onChange }: CalculatorProps) {
               label="Generator Efficiency"
               symbol="η_g"
               value={params.etaGenerator * 100}
-              min={50}
-              max={99}
+              min={generator.etaMin * 100}
+              max={generator.etaMax * 100}
               step={1}
               unit="%"
               color="electrical"
-              hint="Modern generators achieve 90–99% efficiency"
+              hint={`Typical for ${generator.name}: ${(generator.etaMin * 100).toFixed(0)}–${(generator.etaMax * 100).toFixed(0)}%`}
               badges={['Electrical Eng.']}
               displayValue={`${(params.etaGenerator * 100).toFixed(0)}`}
               onChange={(v) => update('etaGenerator', v / 100)}

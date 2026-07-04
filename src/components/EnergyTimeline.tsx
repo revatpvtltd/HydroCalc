@@ -21,8 +21,8 @@ const steps = [
     formula: 'KE = ½mv²',
     formula2: 'P_mech = ρgHQ × η_turbine',
     explanation:
-      'As water rushes down through the penstock (pipe), it hits turbine blades and makes them spin. The flow rate Q controls how much water — and therefore how much force — hits the turbine every second.',
-    pills: ['Q = flow rate m³/s', 'η_t = turbine efficiency'],
+      'As water rushes down through the penstock (pipe), it hits turbine blades and makes them spin. Pelton (impulse) suits high head; Francis and Kaplan (reaction) cover medium and low head; PAT and cross-flow serve micro hydel schemes.',
+    pills: ['Q = flow rate m³/s', 'η_t = turbine efficiency', 'Pelton · Francis · Kaplan'],
     badge: 'Mechanical Engineering',
     icon: 'turbine',
   },
@@ -33,8 +33,8 @@ const steps = [
     formula: 'EMF = N × dΦ/dt',
     formula2: 'P_elec = P_mech × η_generator',
     explanation:
-      "The spinning turbine shaft turns copper coils inside a magnetic field. By Faraday's Law, this rotation induces alternating current (AC electricity). The generator efficiency determines how much mechanical rotation becomes usable electrical power.",
-    pills: ['η_g = generator efficiency', 'AC output in MW'],
+      "The spinning turbine shaft turns copper coils inside a magnetic field. By Faraday's Law, this induces AC electricity. Synchronous generators serve MW-scale plants; induction generators suit micro and mini schemes.",
+    pills: ['η_g = generator efficiency', 'Synchronous · Induction', 'AC output'],
     badge: 'Electrical Engineering',
     icon: 'generator',
   },

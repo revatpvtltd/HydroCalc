@@ -1,6 +1,13 @@
 import { useCountUp } from '../../hooks/useScrollAnimation'
 import { formatPower, formatPowerMW, formatNumber } from '../../utils/formatPower'
 import { RHO, G, type CalcParams, type CalcResult } from '../../utils/constants'
+import {
+  TURBINES,
+  GENERATORS,
+  classifyProject,
+  recommendGenerator,
+  getTurbineLabel,
+} from '../../utils/turbines'
 import EnergyFlowBar from './EnergyFlowBar'
 import PowerChart from './PowerChart'
 
@@ -14,12 +21,23 @@ function CountUpPower({ watts }: { watts: number }) {
   return <span>{formatPower(animated)}</span>
 }
 
+const classBadgeStyles = {
+  micro: 'bg-physics-light text-physics border-physics/30',
+  mini: 'bg-mechanical-light text-mechanical border-mechanical/30',
+  small: 'bg-gravitational-light text-gravitational border-gravitational/30',
+}
+
 export default function ResultsPanel({ params, result }: ResultsPanelProps) {
+  const projectClass = classifyProject(result.electrical)
+  const suggestedGenerator = recommendGenerator(projectClass?.id ?? null)
+  const turbine = TURBINES[params.turbineType]
+  const generator = GENERATORS[params.generatorType]
+
   const breakdown = [
     { dot: 'bg-gravitational', label: 'Gravitational PE stored', value: result.theoretical, tag: 'G' },
     { dot: 'bg-gravitational', label: 'Kinetic energy (water flow)', value: result.theoretical, tag: 'M' },
-    { dot: 'bg-mechanical', label: 'After turbine conversion', value: result.afterTurbine, tag: 'M' },
-    { dot: 'bg-electrical', label: 'Final electrical output', value: result.electrical, tag: 'E' },
+    { dot: 'bg-mechanical', label: `After ${turbine.name}`, value: result.afterTurbine, tag: 'M' },
+    { dot: 'bg-electrical', label: `After ${generator.name}`, value: result.electrical, tag: 'E' },
   ]
 
   const metricCards = [
@@ -36,6 +54,36 @@ export default function ResultsPanel({ params, result }: ResultsPanelProps) {
 
   return (
     <div>
+      <div className="flex flex-wrap gap-2 mb-4">
+        <span className="text-xs px-2.5 py-1 rounded-full bg-mechanical-light text-mechanical font-medium">
+          {getTurbineLabel(params.turbineType, params.orientation)}
+        </span>
+        <span className="text-xs px-2.5 py-1 rounded-full bg-electrical-light text-electrical font-medium">
+          {generator.name}
+        </span>
+        <span className="text-xs px-2.5 py-1 rounded-full bg-mechanical-light/70 text-mechanical">
+          {turbine.headClassLabel}
+        </span>
+      </div>
+
+      {projectClass ? (
+        <div className={`mb-6 p-4 rounded-xl border ${classBadgeStyles[projectClass.id]}`}>
+          <p className="text-xs font-medium opacity-80 mb-1">Project classification</p>
+          <p className="text-lg font-semibold">{projectClass.name}</p>
+          <p className="text-xs opacity-80 font-formula">{projectClass.label}</p>
+          {params.generatorType !== suggestedGenerator && (
+            <p className="text-xs mt-2 opacity-90">
+              Tip: {projectClass.name} projects often use{' '}
+              {GENERATORS[suggestedGenerator].name.toLowerCase()}s.
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="mb-6 p-4 rounded-xl border border-[#e0e0de] bg-bg text-sm text-text-secondary">
+          Output below 5 kW — below micro-hydel classification threshold
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
         {metricCards.map((card) => (
           <div
@@ -79,12 +127,12 @@ export default function ResultsPanel({ params, result }: ResultsPanelProps) {
               key={row.label}
               className={`flex items-center justify-between px-4 py-3 text-sm ${i % 2 === 0 ? 'bg-white' : 'bg-bg'}`}
             >
-              <div className="flex items-center gap-3">
-                <span className={`w-2.5 h-2.5 rounded-full ${row.dot}`} />
-                <span className="text-text-secondary">{row.label}</span>
-                <span className="text-xs text-physics font-formula">({row.tag})</span>
+              <div className="flex items-center gap-3 min-w-0">
+                <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${row.dot}`} />
+                <span className="text-text-secondary truncate">{row.label}</span>
+                <span className="text-xs text-physics font-formula flex-shrink-0">({row.tag})</span>
               </div>
-              <span className="font-formula tabular-nums font-medium">{formatPowerMW(row.value)}</span>
+              <span className="font-formula tabular-nums font-medium flex-shrink-0 ml-2">{formatPowerMW(row.value)}</span>
             </div>
           ))}
         </div>
